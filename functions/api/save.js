@@ -109,4 +109,79 @@ export async function onRequest({ request, env }) {
 
     if (typeof p.path === 'string') {
       const pm = PATH_RE.exec(p.path);
-      if (!pm || pm[1] !== id || !existing
+      if (!pm || pm[1] !== id || !existingPaths.has(p.path)) {
+        return json({ error: 'Invalid photo path.' }, 400);
+      }
+      out.push({ path: p.path, strip: !!p.strip });
+      continue;
+    }
+
+    const m = typeof p.src === 'string' ? DATA_PREFIX_RE.exec(p.src) : null;
+    if (!m) return json({ error: 'Invalid photo.' }, 400);
+    const b64 = p.src.slice(m[0].length);
+    const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+    const approx = Math.floor((b64.length * 3) / 4) - pad;
+    if (approx <= 0 || approx > MAX_BYTES) {
+      return json({ error: 'One of the photos is too large.' }, 400);
+    }
+    out.push(null); // keep request order
+    toUpload.push({ index: out.length - 1, type: m[1], b64, strip: !!p.strip });
+  }
+
+  const uploadedPaths = [];
+  try {
+    for (const u of toUpload) {
+      let bytes;
+      try {
+        bytes = b64ToBytes(u.b64);
+      } catch {
+        await env.BUCKET.delete(uploadedPaths);
+        return json({ error: 'Invalid photo.' }, 400);
+      }
+      if (bytes.length === 0 || bytes.length > MAX_BYTES) {
+        await env.BUCKET.delete(uploadedPaths);
+        return json({ error: 'One of the photos is too large.' }, 400);
+      }
+      const ext = u.type === 'jpeg' ? 'jpg' : u.type;
+      const key = `bouquets/${id}/photo-${randomHex(8)}.${ext}`;
+      await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: `image/${u.type}` } });
+      uploadedPaths.push(key);
+      out[u.index] = { path: key, strip: u.strip };
+    }
+
+    await env.BUCKET.put(
+      `bouquets/${id}.json`,
+      JSON.stringify({
+        photos: out,
+        sender: typeof sender === 'string' ? sender.trim().slice(0, 40) : '',
+        updatedAt: Date.now(),
+      }),
+      { httpMetadata: { contentType: 'application/json' } }
+    );
+
+    let editKey;
+    if (needsNewKey) {
+      editKey = randomHex(16);
+      // Kept in a separate object so the bouquet JSON (which a public read
+      // endpoint may serve) never contains it.
+      await env.BUCKET.put(`bouquets/${id}.auth`, toHex(await sha(editKey)), {
+        httpMetadata: { contentType: 'text/plain' },
+      });
+    }
+
+    const keptPaths = new Set(out.map((p) => p.path));
+    const removedPaths = [...existingPaths].filter((path) => !keptPaths.has(path));
+    if (removedPaths.length > 0) {
+      await env.BUCKET.delete(removedPaths).catch((e) => console.error('Cleanup failed:', e));
+    }
+
+    // editKey is returned only once, when it is created.
+    return json(editKey ? { id, editKey } : { id });
+  } catch (err) {
+    console.error(err);
+    if (uploadedPaths.length > 0) {
+      await env.BUCKET.delete(uploadedPaths).catch(() => {});
+    }
+    return json({ error: 'Saving to storage failed.' }, 500);
+  }
+}

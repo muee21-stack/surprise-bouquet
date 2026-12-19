@@ -129,17 +129,20 @@ export async function onRequest({ request, env }) {
   }
 
   const uploadedPaths = [];
+  const cleanup = async () => {
+    if (uploadedPaths.length > 0) await env.BUCKET.delete(uploadedPaths).catch(() => {});
+  };
   try {
     for (const u of toUpload) {
       let bytes;
       try {
         bytes = b64ToBytes(u.b64);
       } catch {
-        await env.BUCKET.delete(uploadedPaths);
+        await cleanup();
         return json({ error: 'Invalid photo.' }, 400);
       }
       if (bytes.length === 0 || bytes.length > MAX_BYTES) {
-        await env.BUCKET.delete(uploadedPaths);
+        await cleanup();
         return json({ error: 'One of the photos is too large.' }, 400);
       }
       const ext = u.type === 'jpeg' ? 'jpg' : u.type;
@@ -179,9 +182,7 @@ export async function onRequest({ request, env }) {
     return json(editKey ? { id, editKey } : { id });
   } catch (err) {
     console.error(err);
-    if (uploadedPaths.length > 0) {
-      await env.BUCKET.delete(uploadedPaths).catch(() => {});
-    }
+    await cleanup();
     return json({ error: 'Saving to storage failed.' }, 500);
   }
 }

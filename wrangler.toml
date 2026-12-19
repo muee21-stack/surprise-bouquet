@@ -1,6 +1,11 @@
-name = "bouquet"
-pages_build_output_dir = "./public"
+name = "surprise-bouquet"
+main = "src/index.js"
 compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
 
 [[r2_buckets]]
 binding = "BUCKET"

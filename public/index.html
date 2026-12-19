@@ -1802,7 +1802,7 @@
                 : 'Error ' + r.status));
             }
             if (d.editKey) setKey(d.id, d.editKey);
-            else { try { localStorage.setItem(PW_KEY, pw); } catch (e) {} }
+            try { localStorage.setItem(PW_KEY, pw); } catch (e) {}
             currentId = d.id;
             history.replaceState(null, '', location.pathname + '?edit&b=' + currentId);
             // reload from server so the list uses the stored URLs
@@ -3303,7 +3303,7 @@
     }
 
     // bouquet stays hidden during the flight, then grows up from the stem base when the spiral begins
-    let bouquetS = 1, bouquetT0 = -1;
+    let bouquetS = 1, bouquetT0 = -1, petalFadeT0 = -1;
     function setBouquetShown(v) {
       bouquet.visible = v;
       for (const p of fallingPetals) p.mesh.visible = v;
@@ -3318,20 +3318,28 @@
       bouquetAway.copy(launchB0).sub(bf.P0); bouquetAway.y *= 0.35; bouquetAway.normalize(); // bouquet comes from straight ahead
       bouquetOff.copy(bouquetAway).multiplyScalar(BOUQUET_FAR);
       if (scene.fog) scene.fog.density = FOG_FAR_DENSITY;
-      bouquet.visible = true;
+      fallingPetalMat.opacity = 0; petalFadeT0 = -1;   // petals fade in after arrival instead of popping on
+      // move it far away BEFORE showing it: animate() already placed it this frame (at the centre),
+      // so without this the bouquet flashed at full size for one frame when the butterfly took off
+      bouquet.position.copy(bouquetOff);
+      bouquet.visible = false; // switched on by updateBouquetApproach() once it is far away and fully fogged
     }
     function updateBouquetApproach(t) {
       if (!bf.launch) return;
       const u = THREE.MathUtils.clamp((t - bf.tL) / bf.durL, 0, 1);
-      const p = THREE.MathUtils.clamp((u - 0.18) / 0.82, 0, 1);
-      const k = 1 - p * p * p * (p * (p * 6 - 15) + 10);
-      bouquetOff.copy(bouquetAway).multiplyScalar(BOUQUET_FAR * k * k);
+      // Same clock (u) and the same ease-in-out curve as the butterfly's launchPoint(), so the bouquet
+      // closes the distance at the same pace the butterfly flies towards it (no delay, no different curve).
+      // The only difference is that it comes to rest gently at u=1 while the butterfly flows on into the spiral.
+      const k = 1 - smoothstep(0, 1, u);                         // remaining distance, 1 -> 0
+      if (u > 0.06 && !bouquet.visible) bouquet.visible = true;  // appears only while still almost fully hidden by fog
+      bouquetOff.copy(bouquetAway).multiplyScalar(BOUQUET_FAR * k);   // linear in k: same speed profile as the butterfly
       if (scene.fog) scene.fog.density = fogBase + (FOG_FAR_DENSITY - fogBase) * k * k;
     }
     function startBouquetReveal(t) {
       bouquetOff.set(0, 0, 0);
       if (scene.fog) scene.fog.density = fogBase;
       setBouquetShown(true);
+      petalFadeT0 = t;
     }
 
     const BF_FLAP = 0.7;    // short flap IN PLACE (no movement) right before the butterfly lifts off
@@ -3477,20 +3485,29 @@
     // Phase 2: it is swapped for the 3D butterfly at the same spot and size, which flies to the bouquet.
     const launchB0 = new THREE.Vector3(), launchRay = new THREE.Vector3(), launchFwd = new THREE.Vector3();
 
+    // The flight is a Hermite curve that leaves the packet straight towards the stem and ARRIVES with exactly the
+    // direction and speed the spiral starts with (set up in swapToButterfly3D), so the hand-off has no turn,
+    // no stop and no speed jump.
+    const lpM0 = new THREE.Vector3(), lpM1 = new THREE.Vector3(), lpTmp = new THREE.Vector3();
+    let lpC = 0.12;   // flight speed at arrival (as a fraction of the path), matched to the spiral's start speed
+    function launchEase(u) {   // ease with start speed 0.12 and end speed lpC
+      const u2 = u * u, u3 = u2 * u;
+      return (-2 * u3 + 3 * u2) + 0.12 * (u3 - 2 * u2 + u) + lpC * (u3 - u2);
+    }
     function launchPoint(t, out) {
-      const u = THREE.MathUtils.clamp((t - bf.tL) / bf.durL, 0, 1);
-      // Plain smoothstep(0,1,u) decelerates all the way to a dead stop right as
-      // the butterfly reaches the bouquet (u=1), which — combined with the
-      // spiral's own easing right after the hand-off — reads as a pause before
-      // it climbs. Keeping a touch of the linear term means it still has some
-      // forward motion at the hand-off, so the climb continues it smoothly.
-      const e = 0.12 * u + 0.88 * smoothstep(0, 1, u);
+      const u0 = (t - bf.tL) / bf.durL;
+      // looking ahead past the end of the flight: simply continue along the spiral
+      if (u0 > 1) return spiralPoint(THREE.MathUtils.clamp((t - bf.tL - bf.durL) / INTRO_SPIRAL, 0, 1), out);
+      const u = Math.max(0, u0);
+      const s = launchEase(u), s2 = s * s, s3 = s2 * s;
       spiralPoint(0, launchB0);
-      out.lerpVectors(bf.P0, launchB0, e);
-      // straight flight from the packet (left) to the right side of the bouquet, where the spiral begins
-      const arc = 0;  // straight to the right side of the bouquet - no swing out and back
+      out.set(0, 0, 0)
+        .addScaledVector(bf.P0, 2 * s3 - 3 * s2 + 1)
+        .addScaledVector(lpM0, s3 - 2 * s2 + s)
+        .addScaledVector(launchB0, -2 * s3 + 3 * s2)
+        .addScaledVector(lpM1, s3 - s2);
       const bob = Math.sin(t * 2.2) * 0.035 * bfSpan * smoothstep(0, 0.2, u) * (1 - smoothstep(0.7, 1, u));
-      return out.addScaledVector(bf.right, arc).addScaledVector(bf.up, bob);
+      return out.addScaledVector(bf.up, bob);
     }
 
     function swapToButterfly3D(t, x, y, w) {
@@ -3512,6 +3529,15 @@
       bf.blend = 0;
       bf.tL = t;
       bf.durL = Math.max(1, bf.t0 + bf.dur * FLIGHT_CAM_END - t);
+      {
+        // arrive at the stem moving exactly like the spiral's first moment (same direction, same speed)
+        spiralPoint(0, launchB0);
+        lpM0.copy(launchB0).sub(bf.P0);
+        const D = Math.max(0.001, lpM0.length());
+        spiralPoint(0.004, lpTmp).sub(launchB0).multiplyScalar((1 / 0.004) * (bf.durL / INTRO_SPIRAL)); // path change per flight-u at arrival
+        lpC = THREE.MathUtils.clamp(lpTmp.length() / D, 0.2, 1);
+        lpM1.copy(lpTmp).multiplyScalar(1 / lpC);
+      }
       bf.launch = true;
       bf.state = 'free';
       butterfly.group.position.copy(bf.P0);
@@ -3702,6 +3728,13 @@
         p.mesh.rotation.z += p.rotSpeedZ * dt;
         if (p.mesh.position.y < -3.2) p.mesh.position.y = 3.8 + rand() * 1.2;
       }
+    }
+
+    function updatePetalFade(t) {
+      if (petalFadeT0 < 0) return;
+      const k = THREE.MathUtils.clamp((t - petalFadeT0) / 1.5, 0, 1);
+      fallingPetalMat.opacity = 0.72 * smoothstep(0, 1, k);
+      if (k >= 1) petalFadeT0 = -1;
     }
 
     // hide the bouquet (and its falling petals) until the butterfly reaches the stem
@@ -3963,6 +3996,7 @@
 
         updateSparkles(t);
         updateFallingPetals(t, dt);
+        updatePetalFade(t);
         updateFlyingKisses(t, dt);
         updateBurst(dt);
 
@@ -4009,6 +4043,26 @@
       }
       if (typeof window.maybeShowTag === 'function') window.maybeShowTag();
     }
+
+    // Render everything once while the red packet is still on screen (the canvas is invisible then), so shaders,
+    // geometry and textures of the bouquet, petals and 3D butterfly are already on the GPU when the flight starts.
+    // Without this the first time they become visible (hand-off to 3D, bouquet reveal) causes a frame freeze.
+    (function warmUpRender() {
+      if (bf.state !== 'waiting') return;
+      const bqV = bouquet.visible, bfV = butterfly.group.visible, trV = trailPoints.visible;
+      try {
+        setBouquetShown(true);
+        butterfly.group.visible = true;
+        trailPoints.visible = true;
+        composer.render();
+      } catch (err) {
+        console.error('warm-up render failed:', err);
+      } finally {
+        setBouquetShown(bqV);
+        butterfly.group.visible = bfV;
+        trailPoints.visible = trV;
+      }
+    })();
 
     animate();
   </script>

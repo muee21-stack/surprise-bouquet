@@ -181,6 +181,7 @@ export async function onRequest({ request, env }) {
     if (uploadedPaths.length > 0) {
       await env.BUCKET.delete(uploadedPaths).catch(() => {});
     }
-    return json({ error: 'Saving to storage failed.' }, 500);
+    if (!admin) return json({ error: 'EDIT_PASSWORD is missing.' }, 500);
+if (!env.BUCKET) return json({ error: 'BUCKET binding is missing.' }, 500);
   }
 }

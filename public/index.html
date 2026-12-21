@@ -732,741 +732,11 @@
       position: relative;
       z-index: 2;
       font-family: 'Cormorant Garamond', Georgia, serif;
- <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Pink Lily and Rose Bouquet — Gift Card</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Inter:wght@400;500&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      border: 0 solid;
-    }
-    html { line-height: 1.5; }
-    button, input { font: inherit; color: inherit; background: transparent; }
-    img, svg, canvas { display: block; }
-
-    html,
-    body {
-      height: 100%;
-      width: 100%;
-      overflow: hidden;
-      background-color: #080507;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    .font-serif-card {
-      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-    }
-
-    #loading {
-      position: fixed;
-      inset: 0;
-      background: #080507;
-      color: #f4c2d2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 24px;
-      text-align: center;
-      font-size: 20px;
-      letter-spacing: 0.04em;
-      z-index: 300;
-      transition: opacity 0.85s ease;
-    }
-
-    .loading-pulse {
-      width: 34px;
-      height: 34px;
-      border-radius: 9999px;
-      border: 1.5px solid rgba(244, 194, 210, 0.2);
-      border-top-color: #f4c2d2;
-      animation: spinSlow 1.1s linear infinite;
-    }
-
-    @keyframes spinSlow {
-      to { transform: rotate(360deg); }
-    }
-
-    #loading.hide {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #vignette {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 5;
-      background: radial-gradient(
-        ellipse at 50% 42%,
-        rgba(255, 182, 206, 0.05) 0%,
-        rgba(8, 5, 7, 0.22) 48%,
-        rgba(3, 1, 2, 0.82) 100%
-      );
-    }
-
-    /* Soft luminous veil that bridges the butterfly flight into the bouquet reveal */
-    #transition-veil {
-      position: fixed;
-      inset: 0;
-      z-index: 190;
-      pointer-events: none;
-      opacity: 0;
-      background:
-        radial-gradient(circle at 50% 44%, rgba(145, 212, 255, 0.14), rgba(255, 178, 206, 0.09) 45%, rgba(8, 5, 7, 0.68) 100%);
-      transition: opacity 1.2s cubic-bezier(0.25, 1, 0.5, 1);
-      will-change: opacity;
-    }
-
-    #transition-veil.active {
-      opacity: 1;
-    }
-
-    /* ===== FESTIVE RED PACKET (HONGBAO) OVERLAY ===== */
-    #envelope-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 24px;
-      padding: 20px;
-      perspective: 1100px;
-      background:
-        radial-gradient(circle at 50% 24%, rgba(245, 198, 120, 0.14), transparent 44%),
-        radial-gradient(ellipse at 50% 35%, #4d121f 0%, #1b080c 58%, #080507 100%);
-      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    #envelope-screen.hide {
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.38s ease;
-    }
-
-    #envelope-screen.opening .snow,
-    #envelope-screen.opening .bokeh-orb {
-      box-shadow: none;
-    }
-
-    #envelope-screen.hide .envelope {
-      transform: translateY(54%) scale(7.2);
-      opacity: 0;
-      transition: transform 0.95s cubic-bezier(0.6, 0, 0.3, 1), opacity 0.7s ease;
-    }
-
-    #envelope-screen.hide .tap-hint {
-      animation: none;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    /* Bouquet stays softly tucked until the butterfly transition clears it */
-    body > canvas {
-      opacity: 0;
-      transform: scale(1.06);
-      transition:
-        opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform;
-    }
-
-    body.env-open > canvas,
-    body.env-flying > canvas {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    /* Warm golden bokeh orbs behind the envelope */
-    .bokeh-orb {
-      position: absolute;
-      border-radius: 9999px;
-      pointer-events: none;
-      background: radial-gradient(circle, rgba(255, 224, 150, 0.24) 0%, rgba(242, 180, 92, 0.08) 52%, transparent 72%);
-      animation: bokehDrift var(--dur, 12s) ease-in-out infinite alternate;
-    }
-
-    @keyframes bokehDrift {
-      from {
-        transform: translate(0px, 0px) scale(0.95);
-        opacity: 0.45;
-      }
-      to {
-        transform: translate(var(--bx, 18px), var(--by, -22px)) scale(1.12);
-        opacity: 0.85;
-      }
-    }
-
-    #envelope-screen .snow {
-      position: absolute;
-      top: -14px;
-      pointer-events: none;
-      border-radius: 9999px;
-      background: radial-gradient(circle, #ffffff 35%, rgba(255, 228, 236, 0.6) 100%);
-      box-shadow: 0 0 8px rgba(255, 240, 246, 0.45);
-      animation-name: snowfall;
-      animation-timing-function: linear;
-      animation-iteration-count: infinite;
-    }
-
-    #envelope-screen .gold-dust {
-      position: absolute;
-      top: -12px;
-      pointer-events: none;
-      border-radius: 9999px;
-      background: radial-gradient(circle, #fff3b8 25%, rgba(242, 193, 78, 0.72) 65%, transparent 100%);
-      box-shadow: 0 0 10px rgba(255, 215, 115, 0.55);
-      animation-name: snowfall;
-      animation-timing-function: linear;
-      animation-iteration-count: infinite;
-    }
-
-    @keyframes snowfall {
-      to {
-        transform: translateY(114vh) translateX(var(--drift, 0px));
-      }
-    }
-
-    .env-wrap {
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-      position: relative;
-      z-index: 2;
-    }
-
-    .env-tilt {
-      transform-style: preserve-3d;
-      transition: transform 0.18s ease-out;
-      will-change: transform;
-    }
-
-    .env-float {
-      width: clamp(144px, 41vw, 196px);
-      animation: envFloat 3.6s ease-in-out infinite;
-    }
-
-    .envelope {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 9 / 16;
-      transform-origin: 50% -4%;
-      will-change: transform, opacity;
-    }
-
-    #envelope-screen.opening .envelope {
-      transform: translateY(54%) scale(2.1);
-      transition: transform 1.3s cubic-bezier(0.22, 0.9, 0.3, 1) 0.75s;
-    }
-
-    /* When the packet is hidden after opening, the zoom-out must win over the .opening rule above */
-    #envelope-screen.hide.opening .envelope {
-      transform: translateY(54%) scale(7.2);
-      opacity: 0;
-      transition: transform 0.95s cubic-bezier(0.6, 0, 0.3, 1), opacity 0.7s ease;
-    }
-
-    @keyframes envFloat {
-      0%, 100% {
-        transform: translateY(0px) rotate(-0.5deg);
-      }
-      50% {
-        transform: translateY(-9px) rotate(0.5deg);
-      }
-    }
-
-    /* Red packet back panel */
-    .env-back {
-      position: absolute;
-      inset: 0;
-      border-radius: 5px;
-      background: linear-gradient(160deg, #8f0f14, #5a070b);
-      box-shadow: 0 26px 56px rgba(0, 0, 0, 0.72), 0 0 36px rgba(242, 193, 78, 0.12);
-    }
-
-    .letter {
-      position: absolute;
-      left: 8%;
-      bottom: 8%;
-      width: 84%;
-      height: 48%;
-      z-index: 1;
-      background: linear-gradient(160deg, #fffcf7 0%, #f5e7d8 100%);
-      border-radius: 4px;
-      border: 1px solid rgba(185, 135, 42, 0.5);
-      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.38);
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      text-align: center;
-      padding: 12% 6% 4%;
-      transform: translateY(0);
-      transition: transform 1.2s cubic-bezier(0.22, 0.9, 0.3, 1) 0.15s;
-      will-change: transform;
-    }
-
-    .letter p {
       font-style: italic;
+      font-weight: 600;
+      font-size: 12.5px;
+      line-height: 1.05;
       color: #7c1539;
-      font-size: clamp(13px, 3.6vw, 17px);
-      line-height: 1.38;
-    }
-
-    #envelope-screen.opening .letter {
-      transform: translateY(-150%);
-    }
-
-    /* ===== BUTTERFLY HIDING INSIDE THE RED PACKET ===== */
-    .env-butterfly {
-      position: absolute;
-      left: 66%;
-      bottom: 26%;
-      width: 42%;
-      aspect-ratio: 1.2 / 1;
-      z-index: 1;
-      pointer-events: none;
-      transform: translateX(-50%) rotate(8deg);
-      transition:
-        bottom 1.25s cubic-bezier(0.22, 0.9, 0.3, 1) 0.3s,
-        left 1.25s cubic-bezier(0.22, 0.9, 0.3, 1) 0.3s,
-        transform 1.25s ease-out 0.3s,
-        z-index 0s linear 1.18s;
-    }
-
-    #envelope-screen.opening .env-butterfly {
-      bottom: 120%;
-      left: 88%;
-      z-index: 3;
-      transform: translateX(-50%) rotate(10deg);
-    }
-
-    .bf-bob {
-      width: 100%;
-      height: 100%;
-      animation: bfBob 1.7s ease-in-out infinite;
-    }
-
-    .bf-svg {
-      display: block;
-      width: 100%;
-      height: auto;
-      overflow: visible;
-      filter: drop-shadow(0 0 8px rgba(100, 180, 255, 0.9));
-    }
-
-    .bf-fore,
-    .bf-hind {
-      transform-box: view-box;
-      transform-origin: 60px 46px;
-      animation: bfFlap var(--flap, 0.5s) ease-in-out infinite alternate;
-    }
-
-    .bf-hind {
-      animation-delay: 0.05s;
-    }
-
-    #bf-fly .bf-fore,
-    #bf-fly .bf-hind {
-      animation: none;
-    }
-
-    @keyframes bfFlap {
-      from { transform: scaleX(1); }
-      to { transform: scaleX(0.2); }
-    }
-
-    @keyframes bfBob {
-      0%, 100% { transform: translateY(0) rotate(-4deg); }
-      50% { transform: translateY(-6%) rotate(4deg); }
-    }
-
-    #bf-fly {
-      position: fixed;
-      left: 0;
-      top: 0;
-      z-index: 250;
-      display: none;
-      pointer-events: none;
-      will-change: transform, opacity;
-      opacity: 1;
-      transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-      transform-origin: center center;
-    }
-
-    .bf-spark {
-      position: fixed;
-      z-index: 249;
-      pointer-events: none;
-      line-height: 1;
-      color: var(--c, #ffffff);
-      text-shadow: 0 0 5px var(--c, #fff), 0 0 12px var(--c, #fff);
-      animation: bfSpark 0.85s ease-out forwards;
-    }
-
-    @keyframes bfSpark {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(0deg); }
-      18% { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(35deg); }
-      38% { opacity: 0.45; }
-      55% { opacity: 1; }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 16px))) scale(0.25) rotate(var(--rot, 160deg)); }
-    }
-
-    #bf-fly.fade {
-      opacity: 0;
-    }
-
-    /* Soft aura that swells as the butterfly nears the bouquet */
-    #bf-fly::before {
-      content: '';
-      position: absolute;
-      inset: -38%;
-      z-index: -1;
-      border-radius: 9999px;
-      pointer-events: none;
-      background: radial-gradient(circle, rgba(170, 225, 255, 0.6) 0%, rgba(110, 170, 255, 0.24) 42%, transparent 70%);
-      opacity: var(--glow, 0.35);
-      filter: blur(5px);
-    }
-
-    .bf-ring,
-    .bf-flash {
-      position: fixed;
-      z-index: 248;
-      pointer-events: none;
-      border-radius: 9999px;
-      transform: translate(-50%, -50%);
-      opacity: 0;
-    }
-
-    .bf-ring {
-      border: 1.5px solid rgba(165, 222, 255, 0.9);
-      box-shadow: 0 0 14px rgba(130, 200, 255, 0.7), inset 0 0 12px rgba(130, 200, 255, 0.4);
-    }
-
-    .bf-ring.gather { animation: bfGather 0.85s ease-out forwards; }
-    .bf-ring.out { animation: bfOut 0.95s ease-out forwards; }
-
-    .bf-flash {
-      z-index: 251;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(175, 225, 255, 0.6) 35%, rgba(130, 180, 255, 0.18) 60%, transparent 75%);
-      animation: bfFlash 0.85s ease-out forwards;
-    }
-
-    @keyframes bfGather {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); }
-      35% { opacity: 0.85; }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.55); }
-    }
-
-    @keyframes bfOut {
-      0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.5); }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); }
-    }
-
-    @keyframes bfFlash {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
-      25% { opacity: 1; }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .bf-ring,
-      .bf-flash { display: none; }
-      .bf-fore,
-      .bf-hind,
-      .bf-bob { animation: none !important; }
-      .env-butterfly { transition: none; }
-    }
-
-    /* Front of the red packet */
-    .env-front {
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 100%;
-      height: 92%;
-      z-index: 2;
-      overflow: hidden;
-      border-radius: 3px 3px 5px 5px;
-      background:
-        repeating-linear-gradient(90deg, rgba(255, 120, 90, 0.16) 0 1px, transparent 1px 4px),
-        radial-gradient(ellipse at 50% 40%, #e32a22 0%, #c41518 55%, #a30d12 100%);
-      border-top: 1.5px solid rgba(246, 207, 120, 0.9);
-      box-shadow: inset 0 0 0 1px rgba(246, 207, 120, 0.2), inset 0 6px 14px rgba(0, 0, 0, 0.18);
-    }
-
-    .env-front::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(115deg, transparent 36%, rgba(255, 238, 190, 0.28) 48%, transparent 60%);
-      background-size: 260% 100%;
-      animation: foilShine 5.2s ease-in-out infinite;
-      pointer-events: none;
-    }
-
-    @keyframes foilShine {
-      0%, 100% { background-position: 120% 0; }
-      50% { background-position: -30% 0; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .env-front::after { animation: none; background-position: 40% 0; }
-    }
-
-    .env-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .tap-hint {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px));
-      text-align: center;
-      z-index: 6;
-      text-shadow: 0 1px 8px rgba(20, 4, 8, 0.95);
-      pointer-events: none;
-      color: #fbe6ed;
-      font-size: 14px;
-      letter-spacing: 0.06em;
-      animation: hintPulse 1.9s ease-in-out infinite;
-    }
-
-    @keyframes hintPulse {
-      0%, 100% { opacity: 0.55; }
-      50% { opacity: 1; }
-    }
-
-    #controls-bar {
-      z-index: 210;
-      bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
-      right: max(16px, calc(env(safe-area-inset-right) + 12px));
-    }
-
-    #controls-bar button {
-      min-height: 40px;
-      font-size: 12.5px;
-    }
-
-    #controls-bar button:focus-visible,
-    .modal-close-btn:focus-visible {
-      outline: 2px solid #f4c2d2;
-      outline-offset: 2px;
-    }
-
-    body.env-locked #btn-orbit,
-    body.env-locked #info {
-      opacity: 0;
-      pointer-events: none;
-      visibility: hidden;
-    }
-
-    #info {
-      top: max(12px, calc(env(safe-area-inset-top) + 8px));
-      font-size: 12.5px;
-      letter-spacing: 0.02em;
-    }
-
-    #info.faded {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #toast {
-      position: fixed;
-      bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px));
-      left: 50%;
-      transform: translateX(-50%) translateY(8px);
-      background: rgba(25, 12, 17, 0.85);
-      color: #fae1ea;
-      border: 1px solid rgba(235, 168, 188, 0.35);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      padding: 6px 15px;
-      border-radius: 9999px;
-      font-size: 12px;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 220;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      white-space: nowrap;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* ===== MINI GIFT TAG (3D-ANCHORED BESIDE RIBBON BOW) ===== */
-    #mini-tag-btn {
-      position: fixed;
-      left: 0;
-      top: 0;
-      z-index: 15;
-      background: transparent;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      outline: none;
-      opacity: 0;
-      pointer-events: none;
-      transform: translate(-50%, -18%);
-      transition: opacity 0.7s ease;
-      will-change: transform, opacity;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    #mini-tag-btn.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    #mini-tag-btn.visible.occluded {
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-
-    #mini-tag-btn:focus-visible .tag-card {
-      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.85), 0 12px 28px rgba(0, 0, 0, 0.55);
-    }
-
-    .tag-sway {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      transform-origin: 50% 0%;
-      animation: tagSwing 3.4s ease-in-out infinite;
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    #mini-tag-btn:hover .tag-sway,
-    #mini-tag-btn:active .tag-sway {
-      animation-play-state: paused;
-      transform: scale(1.12) rotate(-2deg) translateY(-2px);
-    }
-
-    @keyframes tagSwing {
-      0%, 100% { transform: rotate(-5.5deg); }
-      50% { transform: rotate(4.5deg); }
-    }
-
-    .tag-cord {
-      width: 1.5px;
-      height: 16px;
-      background: linear-gradient(180deg, rgba(242, 202, 120, 0.2), #d9aa4b 45%, #f5d88e 100%);
-      box-shadow: 0 0 4px rgba(242, 202, 120, 0.45);
-      border-radius: 9999px;
-      position: relative;
-      z-index: 1;
-    }
-
-    .tag-card {
-      position: relative;
-      margin-top: -2px;
-      width: 58px;
-      height: 40px;
-      padding: 0;
-      background:
-        linear-gradient(125deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%, rgba(255, 238, 244, 0.28) 100%),
-        linear-gradient(160deg, #fffefb 0%, #f7ece0 62%, #efe0cf 100%);
-      border: none;
-      border-radius: 6px 6px 8px 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      animation: tagGlowPulse 2.8s ease-in-out infinite;
-    }
-
-    .tag-card::before {
-      content: '';
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 54%;
-      background: linear-gradient(180deg, rgba(226, 200, 178, 0.42) 0%, rgba(255, 253, 249, 0.12) 100%);
-      clip-path: polygon(0 0, 100% 0, 50% 100%);
-      filter: drop-shadow(0 1px 1.5px rgba(90, 50, 62, 0.14));
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .tag-card::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        115deg,
-        transparent 18%,
-        rgba(255, 255, 255, 0.55) 36%,
-        rgba(255, 255, 255, 0.12) 44%,
-        transparent 60%
-      );
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    @keyframes tagGlowPulse {
-      0%, 100% {
-        box-shadow:
-          0 10px 22px -6px rgba(0, 0, 0, 0.58),
-          0 4px 10px -2px rgba(25, 10, 16, 0.38),
-          0 0 12px rgba(255, 224, 210, 0.24),
-          inset 0 1px 0 rgba(255, 255, 255, 0.9),
-          inset 0 -2px 4px rgba(130, 88, 72, 0.12);
-      }
-      50% {
-        box-shadow:
-          0 12px 26px -6px rgba(0, 0, 0, 0.62),
-          0 5px 12px -2px rgba(25, 10, 16, 0.4),
-          0 0 20px rgba(255, 214, 198, 0.44),
-          0 0 30px rgba(255, 170, 200, 0.25),
-          inset 0 1px 0 rgba(255, 255, 255, 0.95),
-          inset 0 -2px 4px rgba(130, 88, 72, 0.1);
-      }
-    }
-
-    .tag-eyelet {
-      position: absolute;
-      bottom: 4px;
-      right: 5px;
-      width: 7px;
-      height: 7px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 32% 28%, #fbe8ad 0%, #c99737 68%, #8f6418 100%);
-      box-shadow:
-        0 1px 2px rgba(60, 32, 18, 0.38),
-        inset 0 0.5px 1px rgba(255, 250, 225, 0.75);
-      z-index: 2;
-    }
-
-    .tag-label {
-      position: relative;
-      z-index: 2;
-      font-family: 'Cormorant Garamond', Georgia, serif;
- #7c1539;
       letter-spacing: 0.02em;
       padding-top: 8px;
       padding-right: 4px;
@@ -1650,6 +920,27 @@
         transform: none !important;
       }
     }
+
+    #sender-name { font-size: .82em; color: #9a284e; }
+    #info, .ctl { color: #f8dce5; background: rgba(28,14,20,.72); border: 1px solid rgba(230,165,184,.4); border-radius: 9999px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    #info { position: fixed; left: 50%; transform: translateX(-50%); z-index: 10; width: max-content; max-width: calc(100vw - 24px); padding: 8px 16px; text-align: center; transition: opacity .7s ease; }
+    #controls-bar { position: fixed; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100vw - 24px); }
+    .ctl { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-size: 13px; font-weight: 500; cursor: pointer; touch-action: manipulation; transition: background-color .2s, transform .15s; }
+    .ctl:hover { background: rgba(58,28,40,.9); }
+    .ctl:active, .ed-btn:active { transform: scale(.96); }
+    .ctl[aria-pressed="true"] { border-color: #f4c2d2; }
+    #orbit-dot { width: 8px; height: 8px; border-radius: 50%; background: #78716c; }
+    #orbit-dot.on { background: #fda4af; box-shadow: 0 0 8px #fda4af; }
+    #toast { font-size: 13px; padding: 8px 16px; white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+    .modal-close-btn { width: 44px; height: 44px; top: -18px; right: -12px; font-size: 24px; }
+    .photo-stack:empty::before { content: attr(data-status); position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; border-radius: 12px; background: #fffaf5; color: #7c1539; }
+    .ed-wrap h2 { font-size: 22px; }
+    .ed-btn { min-height: 44px; min-width: 44px; }
+    .ed-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .ed-field { display: block; margin-top: 14px; color: #f3dbe5; font-weight: 600; }
+    .ed-input { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; font-size: 16px; font-weight: 400; }
+    :is(.ctl, .ed-btn, .ed-input, .ed-fab):focus-visible { outline: 2px solid #f6cf78; outline-offset: 2px; }
+    #mini-tag-btn.unsprouted { opacity: 0 !important; pointer-events: none !important; }
   </style>
 </head>
 <body class="env-locked">
@@ -1671,7 +962,7 @@
                 Merry Christmas<br>
                 and Happy New Year!<br>
                  XOXO<br>
-                <span id="sender-name" class="text-[0.82em] text-[#9a284e]">–muee</span>
+                <span id="sender-name">–muee</span>
               </p>
             </div>
             <div class="env-butterfly" id="env-butterfly" aria-hidden="true">
@@ -1815,24 +1106,22 @@
   <!-- Minimal Top Hint Pill -->
   <div
     id="info"
-    class="fixed left-1/2 -translate-x-1/2 z-10 px-4 py-1.5 rounded-full text-xs text-[#f8dce5] bg-[#1a0d12]/65 border border-[#e6a5b8]/35 backdrop-blur-md whitespace-nowrap max-w-[calc(100vw-24px)] truncate transition-opacity duration-700"
   >
-    Drag to rotate · Pinch or scroll to zoom · Tap anywhere for sparkles
+    Drag to rotate · Pinch to zoom · Tap for sparkles
   </div>
 
   <!-- Subtle Bottom-Right Controls -->
   <div
     id="controls-bar"
-    class="fixed flex items-center gap-2 flex-wrap justify-end max-w-[calc(100vw-24px)]"
   >
     <button
       id="btn-orbit"
       type="button"
       aria-pressed="true"
       title="Toggle gentle auto-rotation"
-      class="px-3 py-2 rounded-full text-xs font-medium text-[#f8dce5] bg-[#1c0e14]/70 hover:bg-[#2c151f]/85 border border-[#e6a5b8]/35 backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer"
+      class="ctl"
     >
-      <span id="orbit-dot" class="w-2 h-2 rounded-full bg-rose-300"></span>
+      <span id="orbit-dot" class="on"></span>
       <span>Auto-Turn</span>
     </button>
     <button
@@ -1840,7 +1129,7 @@
       type="button"
       aria-pressed="false"
       title="Toggle soft holiday music box chimes"
-      class="px-3 py-2 rounded-full text-xs font-medium text-[#f8dce5] bg-[#1c0e14]/70 hover:bg-[#2c151f]/85 border border-[#e6a5b8]/35 backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer"
+      class="ctl"
     >
       <span aria-hidden="true">&#9835;</span>
       <span id="sound-label">Sound Off</span>
@@ -2009,7 +1298,7 @@
         return enabled;
       }
 
-      return { toggle, isEnabled, playEnvelopeOpen, playSparkleBurst, stopAmbientLoop };
+      return { toggle, isEnabled, playEnvelopeOpen, playSparkleBurst };
     })();
     window.soundEngine = soundEngine;
 
@@ -2020,13 +1309,6 @@
       const active = soundEngine.toggle();
       btnSound.setAttribute('aria-pressed', String(active));
       soundLabel.textContent = active ? 'Sound On' : 'Sound Off';
-    });
-
-    // Cleanly pause ambient timers when page is hidden/unloaded
-    window.addEventListener('beforeunload', () => {
-      soundEngine.stopAmbientLoop();
-      clearTimeout(toastTimer);
-      clearTimeout(loadFallbackTimer);
     });
 
     // ===== ENVELOPE ATMOSPHERE =====
@@ -2119,6 +1401,10 @@
         envScreen.classList.add('hide');
         if (typeof window.releaseButterfly === 'function') {
           window.releaseButterfly();
+        } else {
+          // no 3D (download failed, slow, or no WebGL): go straight to the photos
+          window.onButterflyArrived();
+          openModal(polaroidModal, closePolaroidBtn);
         }
         setTimeout(() => {
           if (envScreen && envScreen.parentNode) {
@@ -2287,9 +1573,7 @@
           top.classList.remove('notrans');
           busy = false;
         }, 430);
-        if (typeof soundEngine !== 'undefined' && soundEngine.isEnabled && soundEngine.isEnabled()) {
-          try { soundEngine.playEnvelopeOpen(); } catch (e) {}
-        }
+        if (soundEngine.isEnabled()) soundEngine.playEnvelopeOpen();
       }
 
       let startX = 0, startY = 0, dx = 0, dragging = false;
@@ -2361,22 +1645,31 @@
       let embedded = [];
       try { embedded = JSON.parse(document.getElementById('photo-data').textContent); } catch (e) {}
       let photos = embedded.slice();
+      let loadFailed = false;
+      const stackEl = document.getElementById('photo-stack');
 
       async function loadRemote(id) {
         const r = await fetch('/api/get?id=' + encodeURIComponent(id), { cache: 'no-store' });
         if (!r.ok) throw new Error('get ' + r.status);
         const d = await r.json();
         if (!Array.isArray(d.photos) || !d.photos.length) throw new Error('empty');
-        if (typeof d.sender === 'string') setSender(d.sender);
+        setSender(d.sender);
         return d.photos;
       }
 
       async function init() {
         if (currentId) {
+          photos = [];
+          senderEl.textContent = '';
+          stackEl.dataset.status = 'Loading photos…';
+          PhotoStack.build(photos);
           try { photos = await loadRemote(currentId); }
-          catch (e) { photos = embedded.slice(); if (editMode) currentId = ''; }
+          catch (e) {
+            loadFailed = true;
+            stackEl.dataset.status = "Couldn't load this card. Please check the link and reload.";
+          }
         }
-        PhotoStack.build(photos.length ? photos : embedded);
+        PhotoStack.build(photos);
         if (editMode) setupEditor();
       }
       init();
@@ -2398,18 +1691,17 @@
             </div>
             <label class="ed-check"><input type="checkbox" id="ed-frame" checked> Add a polaroid frame</label>
             <input id="ed-file" type="file" accept="image/*" multiple hidden>
-            <label class="ed-check" style="margin-top:14px;display:block">Sender name (shown on the red envelope)</label>
-            <input id="ed-sender" type="text" maxlength="40" placeholder="For example: muee"
-              style="margin-top:6px;width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font:14px system-ui,sans-serif">
-            <input id="ed-pw" type="password" placeholder="Edit password / key" autocomplete="current-password"
-              style="margin-top:14px;width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font:14px system-ui,sans-serif">
-            <div class="ed-row" style="margin-top:12px">
+            <label class="ed-field">Sender name (shown on the red envelope)
+              <input class="ed-input" id="ed-sender" type="text" maxlength="40" placeholder="For example: muee"></label>
+            <label class="ed-field">Edit password or key
+              <input class="ed-input" id="ed-pw" type="password" autocomplete="current-password"></label>
+            <div class="ed-row">
               <button class="ed-btn primary" id="ed-save" type="button">☁ Save &amp; get link</button>
               <button class="ed-btn" id="ed-close" type="button">Close</button>
             </div>
-            <div class="ed-msg" id="ed-msg"></div>
+            <div class="ed-msg" id="ed-msg" role="status"></div>
             <div id="ed-link" style="display:none;margin-top:6px">
-              <input id="ed-link-input" readonly style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font:13px system-ui,sans-serif">
+              <input class="ed-input" id="ed-link-input" aria-label="Card link" readonly>
               <div class="ed-row">
                 <button class="ed-btn sm" id="ed-copy" type="button">Copy link</button>
                 <button class="ed-btn sm" id="ed-share" type="button">Share</button>
@@ -2420,7 +1712,7 @@
         document.body.appendChild(panel);
         const $ = (id) => panel.querySelector('#' + id);
         const msg = (t) => { $('ed-msg').textContent = t; };
-        try { $('ed-pw').value = localStorage.getItem(PW_KEY) || ''; } catch (e) {}
+        try { $('ed-pw').value = getKey(currentId) || localStorage.getItem(PW_KEY) || ''; } catch (e) {}
         $('ed-sender').value = senderName;
         $('ed-sender').addEventListener('input', (e) => setSender(e.target.value));
 
@@ -2443,12 +1735,14 @@
             [['↑', -1], ['↓', 1]].forEach(([t, d]) => {
               const b = document.createElement('button');
               b.className = 'ed-btn sm'; b.type = 'button'; b.textContent = t;
+              b.setAttribute('aria-label', (d < 0 ? 'Move up photo ' : 'Move down photo ') + (i + 1));
               b.disabled = (i + d < 0 || i + d >= photos.length);
               b.onclick = () => { const x = photos.splice(i, 1)[0]; photos.splice(i + d, 0, x); changed(); };
               row.appendChild(b);
             });
             const del = document.createElement('button');
             del.className = 'ed-btn sm'; del.type = 'button'; del.textContent = '✕';
+            del.setAttribute('aria-label', 'Remove photo ' + (i + 1));
             del.onclick = () => { photos.splice(i, 1); changed(); };
             row.appendChild(del);
             box.appendChild(row);
@@ -2510,6 +1804,8 @@
           delete $('ed-new').dataset.armed;
           $('ed-new').textContent = 'New link';
           currentId = '';
+          loadFailed = false;
+          $('ed-save').disabled = false;
           photos = embedded.slice();
           history.replaceState(null, '', location.pathname + '?edit');
           setSender(DEFAULT_SENDER); $('ed-sender').value = senderName;
@@ -2570,6 +1866,7 @@
           else { $('ed-copy').click(); }
         };
         $('ed-close').onclick = () => panel.classList.remove('open');
+        if (loadFailed) { $('ed-save').disabled = true; msg("Couldn't load this card. Reload before editing, or tap New link."); }
         fab.onclick = () => { list(); showLink(); panel.classList.add('open'); };
       }
     })();
@@ -2653,6 +1950,7 @@
         const el = document.getElementById('loading');
         if (el) el.innerHTML = '<span>Your browser can\'t show the 3D bouquet (WebGL is unavailable). Try another browser or device.</span>';
         clearTimeout(loadFallbackTimer);
+        setTimeout(() => el && el.classList.add('hide'), 6000);
         throw new Error('WebGL unavailable');
       }
     })();
@@ -2681,9 +1979,7 @@
     const orbitDot = document.getElementById('orbit-dot');
     function syncOrbitButton() {
       btnOrbit.setAttribute('aria-pressed', String(controls.autoRotate));
-      orbitDot.className = controls.autoRotate
-        ? 'w-2 h-2 rounded-full bg-rose-300 shadow-[0_0_8px_rgba(253,164,175,0.85)]'
-        : 'w-2 h-2 rounded-full bg-stone-500';
+      orbitDot.classList.toggle('on', controls.autoRotate);
     }
     syncOrbitButton();
 
@@ -3082,13 +2378,15 @@
     });
 
     [[2.5, 54], [0.5, 56], [4.4, 55]].forEach(([az, polar]) => {
+      const bud = makeBud();
       placeObj(
-        makeBud(),
+        bud,
         dirFromAngles(polar + between(-3, 3), az + between(-0.18, 0.18)),
         between(1.24, 1.38),
         between(0.5, 0.6),
         rand() * Math.PI * 2
       );
+      flowers.push({ obj: bud, baseScale: bud.scale.x, phase: az });
     });
 
     // ===== BRANCHING BABY'S BREATH SPRAYS =====
@@ -3926,6 +3224,7 @@
       const halfFovTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
       chaseDist = THREE.MathUtils.clamp(bfSpan / (0.42 * 2 * halfFovTan * aspect), 3.2, 9);
       intro.state = 'pending';
+      bouquet.rotation.y = Math.PI * 0.5; // fixed facing: the bouquet stays still while the butterfly circles it
       intro.autoPref = controls.autoRotate;
       intro.byS = spiralPoint(0, nextPoint).y;
       controls.autoRotate = false;
@@ -3940,8 +3239,6 @@
       const tI = t - intro.t0;
       intro.byS += (butterfly.group.position.y - intro.byS) * Math.min(1, dt * 3);
       controls.autoRotate = false;
-      // opposite to the camera's orbit, so the bouquet visibly turns behind the butterfly (ends at the same facing as before)
-      bouquet.rotation.y = Math.PI * 0.5 * smoothstep(0, 1, tI / INTRO_SPIRAL);
       setIntroCamera(tI, dt);
       if (tI >= INTRO_END) {
         intro.state = 'done';
@@ -4036,41 +3333,12 @@
     }
 
     // bouquet stays hidden during the flight, then grows up from the stem base when the spiral begins
-    let bouquetS = 1, bouquetT0 = -1, petalFadeT0 = -1;
+    let petalFadeT0 = -1;
     function setBouquetShown(v) {
       bouquet.visible = v;
       for (const p of fallingPetals) p.mesh.visible = v;
     }
-    // While the butterfly flies, the bouquet drifts in from far away (hidden by thick fog at first)
-    // and slowly comes closer, arriving exactly when the butterfly reaches the stem and starts to spiral.
-    const bouquetOff = new THREE.Vector3(), bouquetAway = new THREE.Vector3();
-    const BOUQUET_FAR = 26, FOG_FAR_DENSITY = 0.07;
-    const fogBase = scene.fog ? scene.fog.density : 0;
-    function startBouquetApproach() {
-      spiralPoint(0, launchB0);                             // the stem: where the butterfly is heading
-      bouquetAway.copy(launchB0).sub(bf.P0); bouquetAway.y *= 0.35; bouquetAway.normalize(); // bouquet comes from straight ahead
-      bouquetOff.copy(bouquetAway).multiplyScalar(BOUQUET_FAR);
-      if (scene.fog) scene.fog.density = FOG_FAR_DENSITY;
-      fallingPetalMat.opacity = 0; petalFadeT0 = -1;   // petals fade in after arrival instead of popping on
-      // move it far away BEFORE showing it: animate() already placed it this frame (at the centre),
-      // so without this the bouquet flashed at full size for one frame when the butterfly took off
-      bouquet.position.copy(bouquetOff);
-      bouquet.visible = false; // switched on by updateBouquetApproach() once it is far away and fully fogged
-    }
-    function updateBouquetApproach(t) {
-      if (!bf.launch) return;
-      const u = THREE.MathUtils.clamp((t - bf.tL) / bf.durL, 0, 1);
-      // Same clock (u) and the same ease-in-out curve as the butterfly's launchPoint(), so the bouquet
-      // closes the distance at the same pace the butterfly flies towards it (no delay, no different curve).
-      // The only difference is that it comes to rest gently at u=1 while the butterfly flows on into the spiral.
-      const k = 1 - smoothstep(0, 1, u);                         // remaining distance, 1 -> 0
-      if (u > 0.06 && !bouquet.visible) bouquet.visible = true;  // appears only while still almost fully hidden by fog
-      bouquetOff.copy(bouquetAway).multiplyScalar(BOUQUET_FAR * k);   // linear in k: same speed profile as the butterfly
-      if (scene.fog) scene.fog.density = fogBase + (FOG_FAR_DENSITY - fogBase) * k * k;
-    }
     function startBouquetReveal(t) {
-      bouquetOff.set(0, 0, 0);
-      if (scene.fog) scene.fog.density = fogBase;
       setBouquetShown(true);
       petalFadeT0 = t;
     }
@@ -4097,7 +3365,6 @@
         bf.launch = false;
         butterfly.group.visible = true;
         trailPoints.visible = true;
-        bouquetS = 1; bouquetT0 = -1;
         setBouquetShown(true);
         if (typeof window.onButterflyArrived === 'function') window.onButterflyArrived();
         return;
@@ -4257,7 +3524,6 @@
       computeHandoffQuat(bf.ang, bf.handQuat);
       bfSmoothQ.copy(bf.handQuat); bf.smoothInit = true; bf.tpInit = false;
       bf.camRel0.copy(camera.position).sub(bf.P0); // camera looks straight at the butterfly's top
-      startBouquetApproach();
       chaseTgt.copy(bf.P0);
       bf.blend = 0;
       bf.tL = t;
@@ -4705,6 +3971,58 @@
 
     const clock = new THREE.Clock();
 
+    // Flowers sprout in step with the butterfly's spiral: same clock, same easing
+    for (const f of flowers) f.home = f.obj.position.clone();
+    // The bouquet itself (everything but the blooms) appears as the spiral starts, growing out of its base
+    bouquet.updateMatrixWorld(true);
+    const whole = new THREE.Box3().setFromObject(bouquet);
+    const base = new THREE.Vector3(0, whole.min.y, 0);
+    const parts = bouquet.children.filter((o) => !flowers.some((f) => f.obj === o)).map((obj) => {
+      return { obj, home: obj.position.clone(), size: obj.scale.clone() };
+    });
+    // one stem per bloom, from inside the wrap up to where the flower ends up
+    const stemRoot = new THREE.Vector3(0, -1.4, 0), UPWARD = new THREE.Vector3(0, 1, 0);
+    const growGeo = new THREE.CylinderGeometry(0.018, 0.028, 1, 6).translate(0, 0.5, 0);
+    const growMat = new THREE.MeshStandardMaterial({ color: 0x5f8a4e, roughness: 0.7 });
+    for (const f of flowers) {
+      const way = f.home.clone().sub(stemRoot);
+      f.stemLength = way.length();
+      f.stem = new THREE.Mesh(growGeo, growMat);
+      f.stem.position.copy(stemRoot);
+      f.stem.quaternion.setFromUnitVectors(UPWARD, way.normalize());
+      bouquet.add(f.stem);
+    }
+    function sproutProgress(t) {
+      if (intro.state === 'done' || intro.state === 'idle') return 1; // also reduced motion / no intro
+      if (intro.state !== 'active') return 0;
+      return spiralEase(THREE.MathUtils.clamp((t - intro.t0) / INTRO_SPIRAL, 0, 1));
+    }
+    function updateSprout(t) {
+      const g = sproutProgress(t);
+      flowers.forEach((f, i) => {
+        const wait = 0.1 * i / flowers.length; // centre first, outer ones follow
+        // 1) the stem climbs, carrying a small bud on its tip
+        const rise = smoothstep(0.4 + wait, 0.7 + wait, g);
+        // 2) then the bud opens, with a small overshoot
+        const k = THREE.MathUtils.clamp((g - 0.65 - wait) / 0.25, 0, 1) - 1;
+        const open = 1 + 2.2 * k * k * k + 1.2 * k * k;
+        const size = rise === 0 ? 0.001 : 0.18 * Math.min(1, rise * 4) + 0.82 * open;
+        f.stem.visible = rise > 0;
+        f.stem.scale.y = Math.max(0.001, f.stemLength * rise);
+        f.obj.scale.setScalar(f.baseScale * size * (1 + 0.02 * Math.sin(t * 1.4 + f.phase)));
+        f.obj.position.lerpVectors(stemRoot, f.home, rise);
+      });
+      // pop in place: quick grow from the base with a small overshoot
+      const q = THREE.MathUtils.clamp(g / 0.25, 0, 1) - 1;
+      const shown = Math.max(0.001, 1 + 2.7 * q * q * q + 1.7 * q * q);
+      for (const p of parts) {
+        p.obj.scale.copy(p.size).multiplyScalar(shown);
+        p.obj.position.lerpVectors(base, p.home, shown);
+      }
+      // the gift tag appears once the ribbon it sits beside is there
+      if (tagBtnEl) tagBtnEl.classList.toggle('unsprouted', g < 0.25);
+    }
+
     function animate() {
       // Always schedule the next frame first, so a thrown error below never kills the loop.
       requestAnimationFrame(animate);
@@ -4720,12 +4038,9 @@
         const tiltScale = prefersReducedMotion ? 0.2 : 1;
         bouquet.rotation.z = Math.sin(t * 0.55) * 0.02 - pointerTilt.x * 0.025 * tiltScale;
         bouquet.rotation.x = pointerTilt.y * 0.02 * tiltScale;
-        updateBouquetApproach(t);
-        bouquet.position.set(bouquetOff.x, Math.sin(t * 0.9) * 0.035 + bouquetOff.y, bouquetOff.z);
+        bouquet.position.y = Math.sin(t * 0.9) * 0.035;
 
-        for (const f of flowers) {
-          f.obj.scale.setScalar(f.baseScale * (1 + 0.02 * Math.sin(t * 1.4 + f.phase)));
-        }
+        updateSprout(t);
 
         updateSparkles(t);
         updateFallingPetals(t, dt);
@@ -4760,20 +4075,7 @@
       if (sceneReady) return;
       sceneReady = true;
       clearTimeout(loadFallbackTimer);
-      try {
-        setTimeout(() => {
-          const loadingEl = document.getElementById('loading');
-          if (loadingEl) loadingEl.classList.add('hide');
-        }, 650);
-      } finally {
-        // Hard fallback: even if the timer above never fires (e.g. this code
-        // itself throws, or the tab is throttled), force the loading screen
-        // off its blocking z-index after a short grace period.
-        setTimeout(() => {
-          const loadingEl = document.getElementById('loading');
-          if (loadingEl && !loadingEl.classList.contains('hide')) loadingEl.classList.add('hide');
-        }, 2000);
-      }
+      setTimeout(() => document.getElementById('loading')?.classList.add('hide'), 650);
       if (typeof window.maybeShowTag === 'function') window.maybeShowTag();
     }
 
@@ -4796,6 +4098,9 @@
         trailPoints.visible = trV;
       }
     })();
+
+    // 3D finished loading after the envelope was already opened
+    if (!document.querySelector('#envelope-screen:not(.hide)')) window.releaseButterfly();
 
     animate();
   </script>

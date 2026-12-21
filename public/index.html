@@ -2448,7 +2448,9 @@
       }
     });
 
+    const sprays = []; // which blooms and twigs belong to each spray, so they can grow one by one
     for (const slot of bbSlots) {
+      const bloom0 = bbFlowers.length, twig0 = twigs.length / 7;
       const c = { polar: Math.min(88, Math.max(4, slot.c.polar + bbBetween(-3, 3))), az: slot.c.az + bbBetween(-0.12, 0.12) };
       const dir = dirFromAngles(c.polar, c.az);
       const base = domePoint(dir, 0.75);
@@ -2456,6 +2458,7 @@
       addTwig(base, out, 0.016);
       const n = new THREE.Vector3(dir.x / DOME_H, dir.y / DOME_V, dir.z / DOME_H).normalize();
       growTwig(out, n.clone().addScaledVector(sideways(n), 0.25).normalize(), bbBetween(0.3, 0.46), 2);
+      sprays.push({ base, bloom: [bloom0, bbFlowers.length], twig: [twig0, twigs.length / 7], k: 1 });
     }
 
     const bbMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), bbMat, bbFlowers.length);
@@ -3977,7 +3980,7 @@
     bouquet.updateMatrixWorld(true);
     const whole = new THREE.Box3().setFromObject(bouquet);
     const base = new THREE.Vector3(0, whole.min.y, 0);
-    const parts = bouquet.children.filter((o) => !flowers.some((f) => f.obj === o)).map((obj) => {
+    const parts = bouquet.children.filter((o) => o !== bbMesh && o !== twigMesh && !flowers.some((f) => f.obj === o)).map((obj) => {
       return { obj, home: obj.position.clone(), size: obj.scale.clone() };
     });
     // one stem per bloom, from inside the wrap up to where the flower ends up
@@ -3993,18 +3996,43 @@
       bouquet.add(f.stem);
     }
     function sproutProgress(t) {
-      if (intro.state === 'done' || intro.state === 'idle') return 1; // also reduced motion / no intro
+      if (intro.state === 'done' || intro.state === 'off') return 1; // also reduced motion / no intro
       if (intro.state !== 'active') return 0;
       return spiralEase(THREE.MathUtils.clamp((t - intro.t0) / INTRO_SPIRAL, 0, 1));
+    }
+    // Baby's breath comes last: one spray after another, each growing from its own base
+    const SPRAY_FROM = 3.6, SPRAY_TIME = 4; // seconds after the spiral starts, and how long all sprays take
+    const bloomFull = bbMesh.instanceMatrix.array.slice(), twigFull = twigMesh.instanceMatrix.array.slice();
+    function setSpray(mesh, full, [from, to], base, k) {
+      const a = mesh.instanceMatrix.array;
+      for (let i = from * 16; i < to * 16; i += 16) {
+        for (let j = 0; j < 11; j++) a[i + j] = full[i + j] * k;
+        a[i + 12] = base.x + (full[i + 12] - base.x) * k;
+        a[i + 13] = base.y + (full[i + 13] - base.y) * k;
+        a[i + 14] = base.z + (full[i + 14] - base.z) * k;
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    function growSprays(t) {
+      let p = 1; // reduced motion / no intro: fully grown
+      if (intro.state === 'pending') p = 0;
+      else if (intro.state !== 'off') p = THREE.MathUtils.clamp((t - intro.t0 - SPRAY_FROM) / SPRAY_TIME, 0, 1);
+      sprays.forEach((s, i) => {
+        const k = smoothstep(0, 1, (p - 0.88 * i / sprays.length) / 0.12);
+        if (k === s.k) return;
+        s.k = k;
+        setSpray(bbMesh, bloomFull, s.bloom, s.base, k);
+        setSpray(twigMesh, twigFull, s.twig, s.base, k);
+      });
     }
     function updateSprout(t) {
       const g = sproutProgress(t);
       flowers.forEach((f, i) => {
         const wait = 0.1 * i / flowers.length; // centre first, outer ones follow
         // 1) the stem climbs, carrying a small bud on its tip
-        const rise = smoothstep(0.4 + wait, 0.7 + wait, g);
+        const rise = smoothstep(0.25 + wait, 0.55 + wait, g);
         // 2) then the bud opens, with a small overshoot
-        const k = THREE.MathUtils.clamp((g - 0.65 - wait) / 0.25, 0, 1) - 1;
+        const k = THREE.MathUtils.clamp((g - 0.45 - wait) / 0.25, 0, 1) - 1;
         const open = 1 + 2.2 * k * k * k + 1.2 * k * k;
         const size = rise === 0 ? 0.001 : 0.18 * Math.min(1, rise * 4) + 0.82 * open;
         f.stem.visible = rise > 0;
@@ -4019,6 +4047,7 @@
         p.obj.scale.copy(p.size).multiplyScalar(shown);
         p.obj.position.lerpVectors(base, p.home, shown);
       }
+      growSprays(t);
       // the gift tag appears once the ribbon it sits beside is there
       if (tagBtnEl) tagBtnEl.classList.toggle('unsprouted', g < 0.25);
     }
